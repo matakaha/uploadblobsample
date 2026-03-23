@@ -1,0 +1,121 @@
+"""Blob operations router — container listing, blob listing, file upload."""
+
+import logging
+from typing import Annotated
+
+from fastapi import APIRouter, HTTPException, Request, UploadFile, File
+
+from config import HEADER_PRINCIPAL_NAME
+from services.blob_service import (
+    get_user_containers,
+    list_first_level,
+    upload_blob,
+    validate_user_access,
+)
+
+logger = logging.getLogger(__name__)
+router = APIRouter(prefix="/api", tags=["blob"])
+
+
+def _get_user_id(request: Request) -> str:
+    """Extract user ID from Easy Auth headers, raise 401 if missing."""
+    user_id = request.headers.get(HEADER_PRINCIPAL_NAME, "")
+    if not user_id:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+    return user_id
+
+
+@router.get("/containers")
+async def list_containers(request: Request):
+    """Return the list of containers accessible by the authenticated user."""
+    user_id = _get_user_id(request)
+    containers = get_user_containers(user_id)
+
+    logger.info("Listed containers for user=%s, count=%d", user_id, len(containers))
+
+    return {
+        "containers": [
+            {
+                "storage_account": c["storage_account"],
+                "container_name": c["container_name"],
+                "resource_group": c["resource_group"],
+                "display_name": f"{c['storage_account']} / {c['container_name']}",
+            }
+            for c in containers
+        ]
+    }
+
+
+@router.get("/containers/{storage_account}/{container_name}/list")
+async def list_container_contents(
+    storage_account: str,
+    container_name: str,
+    request: Request,
+):
+    """List first-level blobs and folders in the specified container."""
+    user_id = _get_user_id(request)
+
+    if not validate_user_access(user_id, storage_account, container_name):
+        raise HTTPException(status_code=403, detail="Access denied to this container")
+
+    try:
+        items = list_first_level(storage_account, container_name)
+    except Exception as e:
+        logger.error(
+            "Failed to list container: storage_account=%s, container=%s, error=%s",
+            storage_account, container_name, str(e),
+        )
+        raise HTTPException(status_code=500, detail="Failed to list container contents")
+
+    logger.info(
+        "Container listing: user=%s, storage_account=%s, container=%s, items=%d",
+        user_id, storage_account, container_name, len(items),
+    )
+
+    return {"items": items}
+
+
+@router.post("/upload/{storage_account}/{container_name}")
+async def upload_files(
+    storage_account: str,
+    container_name: str,
+    request: Request,
+    files: Annotated[list[UploadFile], File(description="Files to upload")],
+):
+    """Upload one or more files to the specified container."""
+    user_id = _get_user_id(request)
+
+    if not validate_user_access(user_id, storage_account, container_name):
+        raise HTTPException(status_code=403, detail="Access denied to this container")
+
+    results = []
+    errors = []
+
+    for file in files:
+        try:
+            content = await file.read()
+            result = upload_blob(
+                storage_account=storage_account,
+                container_name=container_name,
+                blob_name=file.filename,
+                data=content,
+                content_type=file.content_type,
+            )
+            results.append(result)
+            logger.info(
+                "File uploaded: user=%s, storage_account=%s, container=%s, file=%s, size=%d",
+                user_id, storage_account, container_name, file.filename, len(content),
+            )
+        except Exception as e:
+            logger.error(
+                "Upload failed: user=%s, file=%s, error=%s",
+                user_id, file.filename, str(e),
+            )
+            errors.append({"file_name": file.filename, "error": str(e)})
+
+    return {
+        "uploaded": results,
+        "errors": errors,
+        "total_uploaded": len(results),
+        "total_errors": len(errors),
+    }

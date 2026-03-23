@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Azure Blob Upload Sample</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <!-- Header bar -->
+    <header class="header">
+        <div class="header-left">
+            <label for="container-select" class="header-label">Blob Storage:</label>
+            <select id="container-select" class="container-select" disabled>
+                <option value="">-- コンテナを選択 --</option>
+            </select>
+        </div>
+        <div class="header-right">
+            <span id="user-name" class="user-name">読み込み中...</span>
+        </div>
+    </header>
+
+    <main class="main-content">
+        <!-- Upper section: File upload -->
+        <section class="upload-section">
+            <h2>ファイルアップロード</h2>
+            <div id="upload-area" class="upload-area" style="display: none;">
+                <div id="drop-zone" class="drop-zone">
+                    <p>ファイルをドラッグ＆ドロップ、またはクリックして選択</p>
+                    <input type="file" id="file-input" multiple class="file-input">
+                </div>
+                <div id="file-list" class="file-list"></div>
+                <button id="upload-btn" class="btn btn-primary" disabled>アップロード</button>
+                <div id="progress-area" class="progress-area" style="display: none;">
+                    <div class="progress-label">
+                        <span id="progress-text">アップロード中...</span>
+                        <span id="progress-percent">0%</span>
+                    </div>
+                    <div class="progress-bar-container">
+                        <div id="progress-bar" class="progress-bar" style="width: 0%;"></div>
+                    </div>
+                    <div id="file-progress-list" class="file-progress-list"></div>
+                </div>
+                <div id="upload-result" class="upload-result" style="display: none;"></div>
+            </div>
+            <p id="upload-placeholder" class="placeholder-text">コンテナを選択してください</p>
+        </section>
+
+        <!-- Lower section: Container contents listing -->
+        <section class="listing-section">
+            <div class="listing-header">
+                <h2>コンテナ内容（第一階層）</h2>
+                <button id="reload-btn" class="btn btn-secondary" style="display: none;" title="再読み込み">
+                    &#x21BB; リロード
+                </button>
+            </div>
+            <div id="listing-area" style="display: none;">
+                <table class="listing-table">
+                    <thead>
+                        <tr>
+                            <th class="col-icon"></th>
+                            <th class="col-name">名前</th>
+                            <th class="col-size">サイズ</th>
+                        </tr>
+                    </thead>
+                    <tbody id="listing-body"></tbody>
+                </table>
+                <p id="listing-empty" class="placeholder-text" style="display: none;">
+                    このコンテナにはアイテムがありません
+                </p>
+            </div>
+            <p id="listing-placeholder" class="placeholder-text">コンテナを選択してください</p>
+        </section>
+    </main>
+
+    <script src="/static/js/app.js"></script>
+</body>
+</html>

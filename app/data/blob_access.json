@@ -1,0 +1,37 @@
+[
+  {
+    "user_id": "user1@example.com",
+    "subscription_id": "00000000-0000-0000-0000-000000000000",
+    "resource_group": "rg-uploadsampleapp",
+    "storage_account": "matakahablobupload001",
+    "container_name": "containerA"
+  },
+  {
+    "user_id": "user1@example.com",
+    "subscription_id": "00000000-0000-0000-0000-000000000000",
+    "resource_group": "rg-uploadsampleapp",
+    "storage_account": "matakahablobupload001",
+    "container_name": "containerB"
+  },
+  {
+    "user_id": "user1@example.com",
+    "subscription_id": "00000000-0000-0000-0000-000000000000",
+    "resource_group": "rg-uploadsampleapp",
+    "storage_account": "matakahablobupload002",
+    "container_name": "containerA"
+  },
+  {
+    "user_id": "user1@example.com",
+    "subscription_id": "00000000-0000-0000-0000-000000000000",
+    "resource_group": "rg-uploadsampleapp",
+    "storage_account": "matakahablobupload002",
+    "container_name": "containerB"
+  },
+  {
+    "user_id": "user2@example.com",
+    "subscription_id": "00000000-0000-0000-0000-000000000000",
+    "resource_group": "rg-uploadsampleapp",
+    "storage_account": "matakahablobupload001",
+    "container_name": "containerA"
+  }
+]
