@@ -19,13 +19,13 @@ param appInsightsConnectionString string
 @description('Log Analytics Workspace resource ID for diagnostics')
 param logAnalyticsWorkspaceId string
 
-// App Service Plan (Premium V3)
+// App Service Plan (PremiumV3 P0v3)
 resource appServicePlan 'Microsoft.Web/serverfarms@2023-12-01' = {
   name: 'plan-${webAppName}'
   location: location
   kind: 'linux'
   sku: {
-    name: 'P1v3'
+    name: 'P0v3'
     tier: 'PremiumV3'
     capacity: 1
   }
@@ -50,7 +50,7 @@ resource webApp 'Microsoft.Web/sites@2023-12-01' = {
       alwaysOn: true
       minTlsVersion: '1.2'
       ftpsState: 'Disabled'
-      appCommandLine: 'gunicorn --workers 4 --worker-class uvicorn.workers.UvicornWorker --bind 0.0.0.0:8000 main:app'
+      appCommandLine: 'gunicorn --workers 2 --worker-class uvicorn.workers.UvicornWorker --bind 0.0.0.0:8000 --timeout 120 main:app'
       appSettings: [
         {
           name: 'APPLICATIONINSIGHTS_CONNECTION_STRING'
@@ -59,6 +59,10 @@ resource webApp 'Microsoft.Web/sites@2023-12-01' = {
         {
           name: 'SCM_DO_BUILD_DURING_DEPLOYMENT'
           value: 'true'
+        }
+        {
+          name: 'WEBSITES_PORT'
+          value: '8000'
         }
       ]
     }
@@ -80,7 +84,8 @@ resource authSettings 'Microsoft.Web/sites/config@2023-12-01' = {
         enabled: true
         registration: {
           clientId: entraClientId
-          openIdIssuer: 'https://login.microsoftonline.com/${entraTenantId}/v2.0'
+          clientSecretSettingName: 'MICROSOFT_PROVIDER_AUTHENTICATION_SECRET'
+          openIdIssuer: '${environment().authentication.loginEndpoint}${entraTenantId}/v2.0'
         }
         validation: {
           allowedAudiences: [

@@ -1,11 +1,13 @@
 """Blob operations router — container listing, blob listing, file upload."""
 
+import base64
+import json
 import logging
 from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Request, UploadFile, File
 
-from config import HEADER_PRINCIPAL_NAME
+from config import HEADER_PRINCIPAL, HEADER_PRINCIPAL_NAME
 from services.blob_service import (
     get_user_containers,
     list_first_level,
@@ -18,7 +20,35 @@ router = APIRouter(prefix="/api", tags=["blob"])
 
 
 def _get_user_id(request: Request) -> str:
-    """Extract user ID from Easy Auth headers, raise 401 if missing."""
+    """Extract user UPN from Easy Auth claims, raise 401 if missing.
+
+    X-MS-CLIENT-PRINCIPAL-NAME may return a display name instead of UPN
+    depending on the Entra ID configuration. This function decodes the
+    X-MS-CLIENT-PRINCIPAL header to find the preferred_username or
+    http://schemas.xmlsoap.org/ws/2005/05/identity/claims/emailaddress claim.
+    """
+    # Try to extract UPN from X-MS-CLIENT-PRINCIPAL claims
+    principal_header = request.headers.get(HEADER_PRINCIPAL, "")
+    if principal_header:
+        try:
+            decoded = base64.b64decode(principal_header)
+            principal_data = json.loads(decoded)
+            claims = principal_data.get("claims", [])
+            # Look for preferred_username or email claim (UPN)
+            for claim in claims:
+                if claim.get("typ") in (
+                    "preferred_username",
+                    "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/emailaddress",
+                    "http://schemas.xmlsoap.org/ws/2005/05/identity/claims/upn",
+                ):
+                    val = claim.get("val", "")
+                    if val:
+                        logger.info("Resolved user UPN from claims: %s", val)
+                        return val
+        except Exception:
+            logger.warning("Failed to decode X-MS-CLIENT-PRINCIPAL header")
+
+    # Fallback to X-MS-CLIENT-PRINCIPAL-NAME
     user_id = request.headers.get(HEADER_PRINCIPAL_NAME, "")
     if not user_id:
         raise HTTPException(status_code=401, detail="Not authenticated")

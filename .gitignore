@@ -3,6 +3,13 @@ __pycache__/
 *.py[codz]
 *$py.class
 
+# Deployment temp files
+deploy.zip
+auth-update*.json
+kudu-cmd*.json
+auth-logs/
+auth-logs.zip
+
 # C extensions
 *.so
 

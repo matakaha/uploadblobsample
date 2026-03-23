@@ -4,6 +4,9 @@ targetScope = 'resourceGroup'
 @description('Azure region for all resources')
 param location string = 'japaneast'
 
+@description('Azure region for Web App (if different from monitoring resources)')
+param webAppLocation string = location
+
 @description('Web App name')
 param webAppName string = 'matakahauploadsample'
 
@@ -25,7 +28,7 @@ module monitoring 'modules/monitoring.bicep' = {
 // Web App (App Service Plan + Web App + Easy Auth + Diagnostics)
 module webapp 'modules/webapp.bicep' = {
   params: {
-    location: location
+    location: webAppLocation
     webAppName: webAppName
     entraClientId: entraClientId
     entraTenantId: entraTenantId

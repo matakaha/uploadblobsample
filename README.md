@@ -24,7 +24,7 @@ docs/           ドキュメント (要件、デプロイ手順、アーキテ�
 
 ### ローカル開発
 
-```bash
+```powershell
 cd app
 pip install -r requirements.txt
 uvicorn main:app --reload
@@ -32,7 +32,7 @@ uvicorn main:app --reload
 
 ### テスト実行
 
-```bash
+```powershell
 pip install pytest httpx
 pytest tests/ -v
 ```
@@ -41,12 +41,12 @@ pytest tests/ -v
 
 詳細は [docs/deployment.md](docs/deployment.md) を参照してください。
 
-```bash
+```powershell
 # インフラデプロイ
 az deployment group create -g rg-uploadsampleapp -f Infra/main.bicep -p Infra/main.bicepparam
 
-# アプリデプロイ
-cd app && zip -r ../deploy.zip . && cd ..
+# アプリデプロイ (Python shutil を使用。Compress-Archive は Linux 非互換)
+Push-Location app; python -c "import shutil; shutil.make_archive('../deploy', 'zip', '.')"; Pop-Location
 az webapp deploy -g rg-uploadsampleapp -n matakahauploadsample --src-path deploy.zip --type zip
 ```
 
